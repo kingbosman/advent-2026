@@ -1,11 +1,8 @@
-def buildVertice(path: str) -> list:
+def buildVertice(path):
     vertice = []
     with open(path, "r") as file:
-        for i, line in enumerate(file):
-            vertice.insert(i, [])
-            splitted = [x for x in list(line) if x in ["#", "."]]
-            for pos, char in enumerate(splitted):
-                vertice[i].insert(pos, char)
+        for line in file.read().strip().split("\n"):
+            vertice.append(list(line))
     return vertice
 
 
