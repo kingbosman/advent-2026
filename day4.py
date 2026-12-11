@@ -1,26 +1,34 @@
-from test import assertEqual
-from math import ceil, inf
+from math import inf
+
+first_calls = 0
+brute_calls = 0
+replay_calls = 0
 
 
 def replayCheck(input: str, expected: str) -> bool:
-    multiplier = ceil(len(expected) / len(input))
-    result = input * multiplier
-    result = result[: len(expected)]
+    global replay_calls
+    replay_calls += 1
 
-    fitter = []
+    input_len = len(input)
 
-    for i, v in enumerate(expected):
-        if v == "?":
-            fitter.append(result[i])
-            continue
-        fitter.append(v)
+    if input_len == 0:
+        return False
 
-    return result == "".join(fitter)
+    for i, char in enumerate(expected):
+        if char != "?" and char != input[i % input_len]:
+            return False
+
+    return True
 
 
 def firstSequence(input: str) -> tuple[str, str]:
+    global first_calls
+    first_calls += 1
+
     sequence = ""
     for index, character in enumerate(input):
+        # if index % 100 == 0:
+        #     print(f"Progress: {index}/{len(input)}")
         if character == "?":
             next_character = input[index + 1] if index <= len(input) else "?"
             prev_character = input[index - 1] if index > 0 else "?"
@@ -60,10 +68,15 @@ def unknownFiller(
 
 
 def bruteForceFiller(full_sequence: str) -> int:
+    global brute_calls
+    brute_calls += 1
+
     current_result = inf
     possible = ["r", "o", "y", "g", "b", "v"]
 
     sequence_parts = full_sequence.split("?", 1)
+    if len(sequence_parts) < 2:
+        return len(firstSequence(full_sequence)[0])
 
     for v in possible:
         if v not in full_sequence:
@@ -75,7 +88,7 @@ def bruteForceFiller(full_sequence: str) -> int:
             )
 
         new_sequence = sequence_parts[0] + v + sequence_parts[1]
-        if "?" in new_sequence:
+        if "?" in new_sequence and new_sequence.count("?") < full_sequence.count("?"):
             new_result = bruteForceFiller(new_sequence)
             current_result = (
                 new_result if new_result < current_result else current_result
@@ -92,15 +105,41 @@ def bruteForceFiller(full_sequence: str) -> int:
 
 
 def calculate(puzzle_input: str) -> int:
+    print("starting...")
     repeating_sequence, full_input = firstSequence(puzzle_input)
+    print("starting bruteforce...")
     if "?" not in repeating_sequence:
         return len(repeating_sequence)
     return bruteForceFiller(repeating_sequence + full_input[len(repeating_sequence) :])
 
 
-path = "./resources/day4/input.txt"
-count = 0
-with open(path, "r") as file:
-    for line in file:
-        count += calculate(line.strip())
-print(count)
+def process(item):
+    path = "./resources/day4/sample.txt"
+    count = 0
+
+    # part one
+    with open(path, "r") as file:
+        for line in file:
+            count += calculate(line.strip())
+    print(f"Part one: {count}")
+
+    # part two
+    # with open(path, "r") as file:
+    #     actual_input = file.read().strip().replace("\n", "")
+    # print(f"Part two: {calculate(actual_input)}")
+
+
+if __name__ == "__main__":
+    # profiler = cProfile.Profile()
+    # profiler.enable()
+    #
+    process(None)
+    print(f"first calls: {first_calls}")
+    print(f"brute calls: {brute_calls}")
+    print(f"replay calls: {replay_calls}")
+
+    # profiler.disable()
+    #
+    # stats = pstats.Stats(profiler)
+    # stats.sort_stats("cumtime")
+    # stats.print_stats(20)
